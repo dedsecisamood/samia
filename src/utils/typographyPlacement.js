@@ -22,6 +22,8 @@ export class Picker {
     this.entries = entries
     this.rnd = rnd
     this.bag = []
+    this.forced = [] // entries that must come next (e.g. Samia's line on a leaf vein)
+    this.skip = 0 // ...after this many ordinary picks
   }
   refill() {
     // entries with a `weight` (Samia's lines, Bangla) appear that many times per round
@@ -33,6 +35,7 @@ export class Picker {
     this.bag.push(...b)
   }
   next(maxAspect = Infinity) {
+    if (this.forced.length && this.skip-- <= 0 && this.forced[0].aspect <= maxAspect) return this.forced.shift()
     if (this.bag.length < 24) this.refill()
     for (let i = 0; i < 24; i++) {
       if (this.bag[i].aspect <= maxAspect) return this.bag.splice(i, 1)[0]
@@ -75,8 +78,13 @@ export function layLine(ctx, { S, line, next, t0, t1, fill = 1.3, minH = 0.012, 
   while (t < t1 && guard++ < 500) {
     const sp = speed(t)
     if (sp < 1e-5) break
-    const h = heightAt(t) * (0.84 + rnd() * 0.3)
+    let h = heightAt(t) * (0.84 + rnd() * 0.3)
     if (h < minH) { t += (minH * 2.5) / sp; continue }
+    // a featured line due next may set a little smaller (down to 70%) so it fits the rest of the line
+    if (picker.forced.length && picker.skip <= 0) {
+      const room = (t1 - t) * sp, need = picker.forced[0].aspect * h
+      if (need > room && need * 0.7 <= room) h = (room / picker.forced[0].aspect) * 0.97
+    }
     const ph = picker.next(((t1 - t) * sp) / h)
     if (!ph) break
     const len = ph.aspect * h

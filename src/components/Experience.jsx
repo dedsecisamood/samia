@@ -10,8 +10,7 @@ import { createGrowthTimeline } from '../animations/growthTimeline'
 import { STEM } from '../utils/petalCoordinates'
 import { findHero } from '../utils/heroShot'
 
-// the camera's finale lands on Bangla, one of the 117 languages, just as it sits on the petal
-export const HERO_TEXT = 'আমি তোমাকে ভালোবাসি'
+import { FEATURED_TEXT as HERO_TEXT } from '../love/featured'
 
 function Lighting() {
   // lights for the glossy floor; the sentences carry their own pink key / champagne rim in-shader
@@ -24,7 +23,7 @@ function Lighting() {
   )
 }
 
-export default function Experience({ atlas, flower, playId, onDone, onReveal }) {
+export default function Experience({ atlas, flower, playId, onDone }) {
   const [free, setFree] = useState(false)
   const uniforms = useMemo(
     () => ({
@@ -36,7 +35,7 @@ export default function Experience({ atlas, flower, playId, onDone, onReveal }) 
     }),
     [flower]
   )
-  const cam = useMemo(() => ({ zoom: 0, push: 1 }), [])
+  const cam = useMemo(() => ({ zoom: 0, push: 1, drift: 1, out: 0 }), [])
   const { size, camera, gl } = useThree()
   // picked once per flower for the screen shape it opens on
   const hero = useMemo(
@@ -51,10 +50,8 @@ export default function Experience({ atlas, flower, playId, onDone, onReveal }) 
     setFree(false)
     const tl = createGrowthTimeline(uniforms, cam, {
       hero: !!hero,
-      onReveal: () => onReveal?.(),
       onComplete: () => {
         setFree(true)
-        onReveal?.()
         onDone?.()
       },
     })
@@ -75,11 +72,11 @@ export default function Experience({ atlas, flower, playId, onDone, onReveal }) 
     const d = dof.current
     if (d) {
       const amt = uniforms.uHeroAmt.value
-      const dh = camera.position.distanceTo(uniforms.uHeroPos.value) * 0.9 // the sentence sits 10% nearer the lens
+      const dh = camera.position.distanceTo(uniforms.uHeroPos.value)
       d.target = null
       d.cocMaterial.focusDistance = dh
-      d.cocMaterial.focusRange = dh * 0.07
-      d.bokehScale = 5.5 * amt
+      d.cocMaterial.focusRange = dh * 0.35 // the leaf's rows stay sharp, the bloom behind goes soft
+      d.bokehScale = 4 * amt
     }
   })
 

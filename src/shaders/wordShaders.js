@@ -99,8 +99,7 @@ const vertex = /* glsl */ `
            + vec3(1.0, 0.86, 0.62) * rim * 0.12 * (0.3 + dot(base, vec3(0.33)));
     if (wp.y < 0.0) vVis = 0.0;
 
-    // ---- close-up: the chosen sentence stays exactly as it is, only nudged a hair towards
-    // the lens so neighbours sharing its petal never cut through its letters
+    // ---- close-up: the chosen sentence stays exactly as it is, in its row on the leaf
     vId = float(gl_InstanceID);
     float isHero = abs(vId - uHeroId) < 0.5 ? 1.0 : 0.0;
     vHero = 0.0;
@@ -110,7 +109,6 @@ const vertex = /* glsl */ `
       float dh = distance(cameraPosition, uHeroPos);
       vFade = 1.0 - (1.0 - smoothstep(dh * 0.8, dh * 0.88, distance(cameraPosition, wp))) * uHeroAmt;
     }
-    wp += (cameraPosition - wp) * 0.1 * isHero * uHeroAmt;
 
     gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
   }

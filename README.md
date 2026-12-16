@@ -48,11 +48,12 @@ tools/build_fonts.py              re-subsets fonts after editing languageData.js
 | 5–10 | The bud grows and rises, sepals and leaves form, the camera follows |
 | 10–16 | Outer petals unfold one at a time |
 | 16–23 | Inner petals assemble and bloom, and the spiral centre closes in |
-| 23–27 | Full bloom settles and starts a gentle sway |
-| 27–30 | The camera pulls back to reveal the flower and its reflection |
-| 29–35 | The camera glides into one copy of the Bangla line "আমি তোমাকে ভালোবাসি" on a petal, face-on |
-| 35–39.5 | Hold with a slow push-in; shallow depth of field softens the petal behind it |
-| 39.5–45 | Pull back out to the whole flower; "I love you in every universe, Samia" fades in, then free orbit |
+| 23–27 | Full bloom settles into a gentle sway while the camera pulls back to reveal it and its reflection |
+| 27–29 | Up and over the top of the bloom |
+| 29–31 | Dive down onto a leaf |
+| 31–35.5 | Slow drift across the leaf's rows of languages; "আমি তোমাকে ভালোবাসি, সামিয়া" passes through the centre, the bloom soft behind |
+| 35.5–38 | Slide off the leaf and down along the stem |
+| 38–40 | Rise back to the bloom, then a slow free orbit |
 
 ### Why not troika-three-text for the sentences
 troika doesn't apply full OpenType shaping to Indic and Southeast Asian scripts, so Hindi, Bengali, Tamil, Telugu, Khmer, Burmese and others would render incorrectly. Each sentence is shaped once by the browser into a texture atlas. It is then drawn as a real 3D quad, bent onto its guide surface, which keeps every script correct and the whole flower to two draw calls.
@@ -65,6 +66,5 @@ troika doesn't apply full OpenType shaping to Indic and Southeast Asian scripts,
 
 ## Personalized for Samia
 - Four lines added to `languageData.json`: "I love you, Samia", "Samia", "আমি তোমাকে ভালোবাসি, সামিয়া" and "সামিয়া". They and the Bangla line carry a `weight`, so they appear several times more often across the petals than other languages.
-- A closing line, "I love you in every universe, Samia", fades in once the bloom completes (`MESSAGE` in `App.jsx`, styled by `.message` in `styles.css`).
-- Finale close-up: `src/utils/heroShot.js` shortlists copies of `HERO_TEXT` (in `Experience.jsx`), renders a tiny id-buffer frame from each candidate close-up to measure how much of the line is visible and how busy its surroundings are, picks the best, and tracks it through the sway; timing is the `hero` block in `growthTimeline.js`. `?seek=36&pause` jumps straight to the close-up.
+- Finale: `FEATURED_TEXT` (`src/love/featured.js`) is woven into one vein of each leaf half; `src/utils/heroShot.js` renders a tiny id-buffer frame from each copy's close-up and picks the one that is fully visible with the most parallel rows around it, then the camera drifts across that leaf (`hero` block in `growthTimeline.js`). `?seek=33&pause` jumps to the close-up.
 - Double-click also replays. Fonts were re-subset with `ONLY=latin,bengali npm run fonts -- <fontsource-dir>`.

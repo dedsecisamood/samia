@@ -12,7 +12,7 @@ import gsap from 'gsap'
  */
 export const DURATION = 30
 
-export function createGrowthTimeline(u, cam, { onComplete, onReveal, hero = false } = {}) {
+export function createGrowthTimeline(u, cam, { onComplete, hero = false } = {}) {
   const set = {
     uGrow: 0.06, uAssemble: 0, uBudScale: 0.16, uBloom: 0, uLeaf: 0, uLeafOpen: 0, uSway: 0, uDust: 0,
   }
@@ -33,20 +33,21 @@ export function createGrowthTimeline(u, cam, { onComplete, onReveal, hero = fals
     .to(cam, { radius: 9.2, az: 112, el: 19, duration: 6, ease: 'sine.inOut' }, 10)
     .to(cam, { radius: 10.5, az: 162, el: 30, follow: 0.6, ty: 5.6, duration: 7, ease: 'sine.inOut' }, 16)
     .to(cam, { radius: 23, az: 206, el: 6, follow: 0, ty: 1.4, duration: 4, ease: 'sine.inOut' }, 23)
-    .to(cam, { radius: 21, az: 236, el: 5, ty: 0.6, duration: 3, ease: 'sine.inOut' }, 27)
   if (hero) {
-    // the finale: glide into one of Samia's sentences on a petal, linger, then pull back out
-    tl.set(cam, { zoom: 0, push: 1.12 }, 0)
-      .to(cam, { zoom: 1, duration: 6, ease: 'sine.inOut' }, 29)
-      .to(cam, { push: 1, duration: 6, ease: 'sine.out' }, 29)
-      .to(cam, { push: 0.9, duration: 4.5, ease: 'none' }, 35)
-      .to(cam, { zoom: 0, duration: 5.5, ease: 'sine.inOut' }, 39.5)
-      .to(u.uHeroAmt, { value: 1, duration: 3, ease: 'sine.inOut' }, 32)
-      .to(u.uHeroAmt, { value: 0, duration: 2.5, ease: 'sine.inOut' }, 39.5)
-      .call(() => onReveal?.(), null, 42.5)
-      .to({}, { duration: 0.1 }, 44.9)
+    // the finale, after the reference reel: up and over the bloom, down onto a leaf, a slow drift
+    // across its rows past Samia's line, then down the stem, back up to the bloom and a slow orbit
+    tl.set(cam, { zoom: 0, push: 1, drift: 1, out: 0 }, 0)
+      .to(cam, { radius: 9, az: 250, el: 65, ty: 5.5, duration: 2.2, ease: 'sine.inOut' }, 27)
+      .to(cam, { zoom: 1, duration: 3, ease: 'power2.inOut' }, 28.2)
+      .to(u.uHeroAmt, { value: 1, duration: 2.5, ease: 'sine.inOut' }, 29)
+      .to(cam, { drift: -1, duration: 5, ease: 'none' }, 30.5)
+      .to(cam, { radius: 5.5, az: 300, el: 4, ty: 2.2, duration: 1.5, ease: 'sine.inOut' }, 33.5)
+      .set(cam, { out: 1 }, 35.2)
+      .to(cam, { zoom: 0, duration: 2.6, ease: 'sine.inOut' }, 35.2)
+      .to(u.uHeroAmt, { value: 0, duration: 1.5, ease: 'sine.inOut' }, 35.2)
+      .to(cam, { radius: 15, az: 340, el: 18, ty: 4.6, duration: 3.5, ease: 'sine.inOut' }, 36.5)
   } else {
-    tl.call(() => onReveal?.(), null, 29)
+    tl.to(cam, { radius: 21, az: 236, el: 5, ty: 0.6, duration: 3, ease: 'sine.inOut' }, 27)
   }
   return tl
 }

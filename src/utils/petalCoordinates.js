@@ -26,9 +26,10 @@ export const STEM = {
   P3: v3(0.05, 6.0, 0.12),
 }
 
-export function buildFlower(entries, { seed = 11, density = 1 } = {}) {
+export function buildFlower(entries, { seed = 11, density = 1, feature = null } = {}) {
   const rnd = rng32(seed)
   const ctx = { rnd, picker: new Picker(entries, rnd), out: [] }
+  const featured = feature ? entries.find((e) => e.text === feature) : null
   const sp = (x) => x / Math.sqrt(density) // line spacing scales with density
 
   const stemCurve = new THREE.CubicBezierCurve3(STEM.P0, STEM.P1, STEM.P2, STEM.P3)
@@ -119,19 +120,27 @@ export function buildFlower(entries, { seed = 11, density = 1 } = {}) {
       const c = lerpColor(PAL.leaf, tone + (rnd() - 0.5) * 0.1)
       if (kind === 'rib') c.multiplyScalar(1.1)
       Object.assign(w, {
-        comp: COMP.LEAF, color: c, hinge, sway: sway(hinge),
+        comp: COMP.LEAF, color: c, hinge, sway: sway(hinge), aux: featured && w.ph === featured && kind === 'vein' ? 1 : 0,
         delay: clamp(li * 0.14 + u * 0.5 + Math.abs(v) * 0.16 + rnd() * 0.08, 0, 1), open: li * 0.2,
       })
     }
     layLine(ctx, { S, line: (t) => [t, 0], t0: 0.02, t1: 0.97, hScale: (t) => 0.035 + 0.045 * Math.sin(Math.PI * Math.min(1, t * 1.2)), decorate: deco('rib') })
     const veins = Math.round(30 * Math.sqrt(density)), kk = 0.38, du = 0.98 / veins
     for (const side of [-1, 1]) {
+      let pending = featured
       for (let j = 0; j < veins; j++) {
         const u0 = j * du + 0.02
+        // from the leaf's lower third on, offer the featured line to each vein until one has room,
+        // so one copy per leaf half sits among parallel rows of other languages (the finale's shot)
+        if (pending && j >= Math.round(veins * 0.25)) Object.assign(ctx.picker, { forced: [pending], skip: 0 })
         layLine(ctx, {
           S, line: (t) => [u0 + kk * t, side * t], next: (t) => [u0 + du + kk * t, side * t],
-          t0: 0.07, t1: Math.min(0.93, (0.995 - u0) / kk), fill: 1.6, minH: 0.014, maxH: 0.12, decorate: deco('vein'),
+          t0: 0.07, t1: Math.min(0.93, (0.995 - u0) / kk), fill: 1.3, minH: 0.014, maxH: 0.12, decorate: deco('vein'),
         })
+        if (pending && !ctx.picker.forced.length && j >= Math.round(veins * 0.25)) {
+          pending = null
+        }
+        ctx.picker.forced = []
       }
       // the leaf's contour, drawn by one continuous chain of sentences
       layLine(ctx, { S, line: (t) => [t, side * 0.985], t0: 0.03, t1: 0.985, hScale: () => 0.045, gap: 0.12, decorate: deco('edge') })

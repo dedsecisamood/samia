@@ -22,13 +22,15 @@ export const heroDistance = (len, fov, aspect) =>
   // the sentence spans ~78% of the frame width (~88% on a portrait phone)
   len / (aspect < 1 ? 0.88 : 0.78) / (2 * Math.tan((fov * Math.PI) / 360) * Math.min(aspect, 2.2))
 
-export function findHero(flower, atlas, text, { fov = 38, aspect = 1.6, gl = null, keep = 90 } = {}) {
+export function findHero(flower, atlas, text, { fov = 38, aspect = 1.6, gl = null, keep = 90, comp = COMP.LEAF } = {}) {
   const entry = atlas.entries.find((e) => e.text === text)
   if (!entry) return null
   const at = flower.attributes
   const n = flower.count
+  // on a leaf, only the copies woven into a vein (marked in placement) qualify
   const isHero = (i) =>
-    at.iMeta[i * 4] === COMP.PETAL &&
+    at.iMeta[i * 4] === comp &&
+    (comp !== COMP.LEAF || at.iMeta[i * 4 + 3] === 1) &&
     Math.abs(at.iUV[i * 4] - entry.uv[0]) < 1e-6 &&
     Math.abs(at.iUV[i * 4 + 1] - entry.uv[1]) < 1e-6
 
@@ -47,17 +49,19 @@ export function findHero(flower, atlas, text, { fov = 38, aspect = 1.6, gl = nul
   })
 
   const SAMPLES = [-1, -0.66, -0.33, 0, 0.33, 0.66, 1]
+  const leafIdx = []
+  for (let i = 0; i < n; i++) if (at.iMeta[i * 4] === COMP.LEAF) leafIdx.push(i)
   const cands = []
   for (let i = 0; i < n; i++) {
     if (!isHero(i)) continue
     const P = pose(at, i)
-    if (P.B.y < 0.15) continue // keep the text roughly upright so the camera barely rolls
-    const outer = at.iMeta[i * 4 + 3] // petal ring: 0 inner spiral .. 1 outermost
+    if (P.B.y < 0.0) continue // never read it upside down
+    const outer = comp === COMP.PETAL ? at.iMeta[i * 4 + 3] : 0 // petal ring: 0 inner spiral .. 1 outermost
     const d = heroDistance(P.len, fov, aspect)
     const reach = d + P.len + 0.6
     for (const side of [1, -1]) {
       const v = P.N.clone().multiplyScalar(side)
-      if (v.y < 0.0 || P.C.y + v.y * d < 0.6) continue // level with it or from above, never from under the petals
+      if (v.y < 0.05 || P.C.y + v.y * d < 0.6) continue // look down onto its upper face, never from underneath
       // quick estimate of what sits close in front of it (the half nearer the lens fades anyway)
       let blocked = 0
       for (let k = 0; k < others.length; k++) {
@@ -76,7 +80,18 @@ export function findHero(flower, atlas, text, { fov = 38, aspect = 1.6, gl = nul
         }
         blocked += hit
       }
-      cands.push({ ...P, index: i, side, outer, blocked, score: blocked - outer * 2 - P.B.y })
+      // rows running parallel to it nearby (a leaf vein), like lines on a page
+      let rows = 0
+      const near = 6 * P.h + 0.5 * P.len
+      for (let k = 0; k < leafIdx.length; k++) {
+        const j = leafIdx[k]
+        if (j === i) continue
+        const dx = at.iPos1[j * 3] - P.C.x, dy = at.iPos1[j * 3 + 1] - P.C.y, dz = at.iPos1[j * 3 + 2] - P.C.z
+        if (dx * dx + dy * dy + dz * dz > near * near) continue
+        const tx = at.iTan1[j * 3], ty = at.iTan1[j * 3 + 1], tz = at.iTan1[j * 3 + 2]
+        if (Math.abs(tx * P.T.x + ty * P.T.y + tz * P.T.z) > 0.96) rows++
+      }
+      cands.push({ ...P, index: i, side, outer, blocked, rows, score: blocked - outer * 2 - P.B.y - Math.min(rows, 12) * 0.5 })
     }
   }
   if (!cands.length) return null
@@ -87,10 +102,12 @@ export function findHero(flower, atlas, text, { fov = 38, aspect = 1.6, gl = nul
     // ask the GPU: from each candidate's close-up, how much of the sentence is really visible?
     measureVisibility(gl, flower, atlas, short, { fov, aspect })
     // fully visible, with the calmest surroundings so it reads at a glance
-    const rate = (c) => c.visible * 100 - c.clutter * 160 + c.outer * 2 + c.B.y
+    const rate = comp === COMP.LEAF
+      ? (c) => c.visible * 100 + Math.min(c.rows, 12) * 4 + c.B.y
+      : (c) => c.visible * 100 - c.clutter * 160 + c.outer * 2 + c.B.y
     best = short.reduce((b, c) => (rate(c) > rate(b) ? c : b))
   }
-  console.info(`[hero] instance ${best.index} · ${cands.length} candidates · visible ${((best.visible ?? 0) * 100).toFixed(0)}% · clutter ${((best.clutter ?? 0) * 100).toFixed(0)}% · len ${best.len.toFixed(3)}`)
+  console.info(`[hero] instance ${best.index} · ${cands.length} candidates · visible ${((best.visible ?? 0) * 100).toFixed(0)}% · clutter ${((best.clutter ?? 0) * 100).toFixed(0)}% · rows ${best.rows} · len ${best.len.toFixed(3)}`)
   return best
 }
 
@@ -171,6 +188,7 @@ export function heroNow(hero, uTime, uSway, out) {
   _m.makeRotationZ(sw * 0.028 * Math.sin(uTime * 0.5)).multiply(_r.makeRotationX(sw * 0.02 * Math.sin(uTime * 0.37 + 1.3)))
   out.C.copy(hero.C).applyMatrix4(_m)
   out.N.copy(hero.N).transformDirection(_m)
+  out.T.copy(hero.T).transformDirection(_m)
   out.B.copy(hero.B).transformDirection(_m)
   return out
 }
